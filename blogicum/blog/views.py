@@ -1,32 +1,35 @@
 """Представления приложения blog."""
 from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
+from django.utils.timezone import now
 
+from .constants import POSTS_ON_MAIN_PAGE
 from .models import Category, Post
 
-POSTS_ON_MAIN = 5
 
-
-def get_published_posts():
-    """Вернуть опубликованные посты с доступными категориями."""
-    return Post.objects.select_related(
+def filter_published_posts(posts):
+    """Оставить опубликованные посты с опубликованной категорией."""
+    return posts.select_related(
         'category', 'location', 'author'
     ).filter(
         is_published=True,
         category__is_published=True,
-        pub_date__lte=timezone.now()
+        pub_date__lte=now()
     )
 
 
 def index(request):
-    """Показать главную страницу с пятью последними публикациями."""
-    post_list = get_published_posts()[:POSTS_ON_MAIN]
+    """Показать главную страницу с последними публикациями."""
+    post_list = filter_published_posts(
+        Post.objects.all()
+    )[:POSTS_ON_MAIN_PAGE]
     return render(request, 'blog/index.html', {'post_list': post_list})
 
 
 def post_detail(request, post_id):
     """Показать страницу отдельной публикации."""
-    post = get_object_or_404(get_published_posts(), pk=post_id)
+    post = get_object_or_404(
+        filter_published_posts(Post.objects.all()), pk=post_id
+    )
     return render(request, 'blog/detail.html', {'post': post})
 
 
@@ -35,7 +38,7 @@ def category_posts(request, category_slug):
     category = get_object_or_404(
         Category, slug=category_slug, is_published=True
     )
-    post_list = get_published_posts().filter(category=category)
+    post_list = filter_published_posts(category.posts.all())
     return render(
         request,
         'blog/category.html',

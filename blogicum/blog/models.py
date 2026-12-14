@@ -2,13 +2,12 @@
 from django.contrib.auth import get_user_model
 from django.db import models
 
+from .constants import MAX_CHARFIELD_LENGTH, MAX_STR_LENGTH
+
 User = get_user_model()
 
-MAX_LENGTH = 256
-STR_LENGTH = 30
 
-
-class PublishedCreatedModel(models.Model):
+class IsPublishedCreatedAtAbstract(models.Model):
     """Абстрактная модель: флаг публикации и дата добавления."""
 
     is_published = models.BooleanField(
@@ -22,10 +21,10 @@ class PublishedCreatedModel(models.Model):
         abstract = True
 
 
-class Category(PublishedCreatedModel):
+class Category(IsPublishedCreatedAtAbstract):
     """Тематическая категория."""
 
-    title = models.CharField('Заголовок', max_length=MAX_LENGTH)
+    title = models.CharField('Заголовок', max_length=MAX_CHARFIELD_LENGTH)
     description = models.TextField('Описание')
     slug = models.SlugField(
         'Идентификатор',
@@ -36,31 +35,31 @@ class Category(PublishedCreatedModel):
         )
     )
 
-    class Meta(PublishedCreatedModel.Meta):
+    class Meta(IsPublishedCreatedAtAbstract.Meta):
         verbose_name = 'категория'
         verbose_name_plural = 'Категории'
 
     def __str__(self):
-        return self.title[:STR_LENGTH]
+        return self.title[:MAX_STR_LENGTH]
 
 
-class Location(PublishedCreatedModel):
+class Location(IsPublishedCreatedAtAbstract):
     """Географическая метка."""
 
-    name = models.CharField('Название места', max_length=MAX_LENGTH)
+    name = models.CharField('Название места', max_length=MAX_CHARFIELD_LENGTH)
 
-    class Meta(PublishedCreatedModel.Meta):
+    class Meta(IsPublishedCreatedAtAbstract.Meta):
         verbose_name = 'местоположение'
         verbose_name_plural = 'Местоположения'
 
     def __str__(self):
-        return self.name
+        return self.name[:MAX_STR_LENGTH]
 
 
-class Post(PublishedCreatedModel):
+class Post(IsPublishedCreatedAtAbstract):
     """Публикация."""
 
-    title = models.CharField('Заголовок', max_length=MAX_LENGTH)
+    title = models.CharField('Заголовок', max_length=MAX_CHARFIELD_LENGTH)
     text = models.TextField('Текст')
     pub_date = models.DateTimeField(
         'Дата и время публикации',
@@ -92,6 +91,7 @@ class Post(PublishedCreatedModel):
         verbose_name = 'публикация'
         verbose_name_plural = 'Публикации'
         ordering = ('-pub_date',)
+        default_related_name = 'posts'
 
     def __str__(self):
-        return self.title
+        return self.title[:MAX_STR_LENGTH]
